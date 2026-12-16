@@ -1,0 +1,7 @@
+---
+fixes:
+  - |
+    Fix ``create_tool_from_function`` and the ``@tool`` decorator raising
+    ``ValueError: The provided parameters do not define a valid JSON schema`` for parameters annotated
+    with a non-string ``Annotated`` metadata object, e.g. ``Annotated[str, Field(min_length=1)]``. Only
+    plain strings are used as parameter descriptions now, so ``Field(description=...)`` is preserved.

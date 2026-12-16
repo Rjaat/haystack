@@ -144,6 +144,31 @@ def test_from_function_annotated():
     }
 
 
+def test_from_function_annotated_with_pydantic_field_metadata():
+    # non-string Annotated metadata (a pydantic Field) must not be copied into the schema as a
+    # description; pydantic applies it while generating the schema. The description then comes from
+    # Field(description=...) and the constraints are preserved.
+    def function_with_field_metadata(
+        query: Annotated[str, Field(min_length=1, description="the search query")],
+        retries: Annotated[int, Field(ge=0)] = 3,
+        label: Annotated[str, Field()] = "x",
+    ) -> str:
+        """Search with a constrained query."""
+        return f"{query} x{retries} {label}"
+
+    tool = create_tool_from_function(function=function_with_field_metadata)
+
+    assert tool.parameters == {
+        "type": "object",
+        "properties": {
+            "query": {"type": "string", "description": "the search query", "minLength": 1},
+            "retries": {"type": "integer", "minimum": 0, "default": 3},
+            "label": {"type": "string", "default": "x"},
+        },
+        "required": ["query"],
+    }
+
+
 def test_from_function_with_postponed_annotations():
     # String annotations are what `from __future__ import annotations` turns every annotation into.
     def function_with_postponed_annotations(

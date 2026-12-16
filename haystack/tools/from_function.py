@@ -179,7 +179,12 @@ def create_tool_from_function(
         fields[param_name] = (annotation, default)
 
         if hasattr(annotation, "__metadata__"):
-            descriptions[param_name] = annotation.__metadata__[0]
+            # only plain strings serve as parameter descriptions; other metadata (e.g. a pydantic
+            # Field) is applied by pydantic itself and would make the schema invalid if copied here
+            for meta in annotation.__metadata__:
+                if isinstance(meta, str):
+                    descriptions[param_name] = meta
+                    break
 
     # create Pydantic model and generate JSON schema
     try:
